@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>NSE Bhavcopy Dashboard</title>
+
+    <style>
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+
+            font-family: Arial;
+
+            background: linear-gradient(
+                135deg,
+                #0f172a,
+                #1e293b
+            );
+
+            color: white;
+
+            padding: 40px;
+        }
+
+        .container {
+
+            max-width: 1300px;
+
+            margin: auto;
+
+            background: rgba(255,255,255,0.05);
+
+            backdrop-filter: blur(10px);
+
+            padding: 30px;
+
+            border-radius: 20px;
+
+            box-shadow: 0px 0px 20px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+
+            text-align: center;
+
+            margin-bottom: 30px;
+
+            font-size: 60px;
+        }
+
+        .stats {
+
+            display: flex;
+
+            gap: 20px;
+
+            margin-bottom: 30px;
+        }
+
+        .card {
+
+            flex: 1;
+
+            background: rgba(255,255,255,0.08);
+
+            padding: 25px;
+
+            border-radius: 15px;
+
+            text-align: center;
+        }
+
+        .card h2 {
+
+            font-size: 24px;
+
+            margin-bottom: 10px;
+        }
+
+        .card h3 {
+
+            font-size: 45px;
+
+            color: #38bdf8;
+        }
+
+        .search-box {
+
+            display: flex;
+
+            justify-content: center;
+
+            align-items: center;
+
+            gap: 15px;
+
+            margin-bottom: 30px;
+
+            flex-wrap: wrap;
+        }
+
+        input {
+
+            width: 320px;
+
+            padding: 15px;
+
+            border: none;
+
+            border-radius: 10px;
+
+            font-size: 18px;
+
+            outline: none;
+        }
+
+        #dateInput {
+
+            width: 220px;
+        }
+
+        button {
+
+            padding: 15px 25px;
+
+            border: none;
+
+            border-radius: 10px;
+
+            background: #38bdf8;
+
+            color: black;
+
+            font-size: 16px;
+
+            font-weight: bold;
+
+            cursor: pointer;
+
+            transition: 0.3s;
+        }
+
+        button:hover {
+
+            background: #0ea5e9;
+
+            transform: scale(1.05);
+        }
+
+        table {
+
+            width: 100%;
+
+            border-collapse: collapse;
+
+            overflow: hidden;
+
+            border-radius: 10px;
+        }
+
+        thead {
+
+            background: #38bdf8;
+
+            color: black;
+        }
+
+        th, td {
+
+            padding: 15px;
+
+            text-align: center;
+        }
+
+        tbody tr {
+
+            background: rgba(255,255,255,0.05);
+
+            transition: 0.3s;
+        }
+
+        tbody tr:hover {
+
+            background: rgba(56,189,248,0.2);
+
+            transform: scale(1.01);
+        }
+
+        .pagination {
+
+            margin-top: 30px;
+
+            text-align: center;
+        }
+
+        .pagination button {
+
+            margin: 0 10px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>📈 NSE Bhavcopy Dashboard</h1>
+
+    <div class="stats">
+
+        <div class="card">
+
+            <h2>Total Records</h2>
+
+            <h3>{{ total_records }}</h3>
+
+        </div>
+
+        <div class="card">
+
+            <h2>Total Symbols</h2>
+
+            <h3>{{ total_symbols }}</h3>
+
+        </div>
+
+    </div>
+
+    <div class="search-box">
+
+        <input
+            type="text"
+            id="symbolInput"
+            placeholder="Search Symbol (RELIANCE)"
+        >
+
+       <input
+            type="date"
+            id="fromDateInput"
+        >
+
+        <input
+            type="date"
+            id="toDateInput"
+        >
+
+
+
+        <button onclick="searchSymbol()">
+            Search
+        </button>
+
+        <button onclick="openAllSymbols()">
+            Open Symbols
+        </button>
+
+    </div>
+
+    <table id="resultsTable">
+
+        <thead>
+
+            <tr>
+
+                <th>Symbol</th>
+
+                <th>Series</th>
+
+                <th>Open</th>
+
+                <th>High</th>
+
+                <th>Low</th>
+
+                <th>Close</th>
+
+                <th>Date</th>
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+        </tbody>
+
+    </table>
+
+    <div class="pagination">
+
+        <button onclick="previousRecords()">
+            Previous
+        </button>
+
+        <button onclick="nextRecords()">
+            Next
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+let nextPage = null;
+let previousPage = null;
+
+
+/* LOAD RECORDS */
+async function loadRecords(url = "/api/bhavcopy/") {
+
+    try {
+
+        const response = await fetch(url);
+
+        const data = await response.json();
+
+        console.log(data);
+
+        nextPage = data.next;
+        previousPage = data.previous;
+
+        const tbody = document.querySelector("#resultsTable tbody");
+
+        tbody.innerHTML = "";
+
+        // No data found
+        if (!data.results || data.results.length === 0) {
+
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="7">No records found</td>
+                </tr>
+            `;
+
+            return;
+        }
+
+        // Add table rows
+        data.results.forEach(record => {
+
+            const row = `
+                <tr>
+                    <td>${record.symbol}</td>
+                    <td>${record.series}</td>
+                    <td>${record.open_price}</td>
+                    <td>${record.high_price}</td>
+                    <td>${record.low_price}</td>
+                    <td>${record.close_price}</td>
+                    <td>${record.trade_date}</td>
+                </tr>
+            `;
+
+            tbody.innerHTML += row;
+        });
+
+    } catch (error) {
+
+        console.error("Error loading records:", error);
+
+        alert("Error loading data");
+    }
+}
+
+
+/* SEARCH FUNCTION */
+function searchSymbol() {
+
+    const symbol = document
+        .getElementById("symbolInput")
+        .value
+        .trim()
+        .toUpperCase();
+
+    const fromDate = document
+        .getElementById("fromDateInput")
+        .value;
+
+    const toDate = document
+        .getElementById("toDateInput")
+        .value;
+
+    let queryParams = [];
+
+    // Symbol Filter
+    if (symbol !== "") {
+
+        queryParams.push(
+            `symbol=${encodeURIComponent(symbol)}`
+        );
+    }
+
+    // From Date
+    if (fromDate !== "") {
+
+        queryParams.push(
+            `from_date=${encodeURIComponent(fromDate)}`
+        );
+    }
+
+    // To Date
+    if (toDate !== "") {
+
+        queryParams.push(
+            `to_date=${encodeURIComponent(toDate)}`
+        );
+    }
+
+    let url = "/api/bhavcopy/";
+
+    if (queryParams.length > 0) {
+
+        url += "?" + queryParams.join("&");
+    }
+
+    console.log(url);
+
+    loadRecords(url);
+}
+
+
+/* RESET FILTERS */
+function openAllSymbols() {
+
+    // Clear symbol input
+    document.getElementById(
+        "symbolInput"
+    ).value = "";
+
+    // Clear from date
+    document.getElementById(
+        "fromDateInput"
+    ).value = "";
+
+    // Clear to date
+    document.getElementById(
+        "toDateInput"
+    ).value = "";
+
+    // Reload all records
+    loadRecords("/api/records/");
+}
+
+/* NEXT PAGE */
+function nextRecords() {
+
+    if (nextPage) {
+
+        loadRecords(nextPage);
+    }
+}
+
+
+/* PREVIOUS PAGE */
+function previousRecords() {
+
+    if (previousPage) {
+
+        loadRecords(previousPage);
+    }
+}
+
+
+/* AUTO LOAD PAGE */
+window.onload = function () {
+
+    loadRecords();
+};
+
+</script>
+
+</body>
+</html>
