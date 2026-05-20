@@ -9,7 +9,7 @@ from .serializers import BhavcopyRecordSerializer
 from .services import BhavcopyService
 
 
-# ---------------- HOME PAGE ----------------
+# HOME PAGE
 
 def home(request):
 
@@ -33,7 +33,7 @@ def home(request):
     )
 
 
-# ---------------- INGEST API ----------------
+# INGEST API 
 
 @api_view(["GET", "POST"])
 def ingest_bhavcopy(request):
@@ -45,7 +45,7 @@ def ingest_bhavcopy(request):
     })
 
 
-# ---------------- RECORDS API ----------------
+# RECORDS API 
 
 @api_view(["GET"])
 def list_bhavcopy(request):
@@ -101,7 +101,7 @@ def list_bhavcopy(request):
         serializer.data
     )
 
-# ---------------- SYMBOLS API ----------------
+# SYMBOLS API 
 
 @api_view(["GET"])
 def list_symbols(request):
